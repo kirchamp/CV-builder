@@ -1,0 +1,12 @@
+name = "procv-community-builder"
+compatibility_date = "2024-01-01"
+pages_build_output_dir = "./dist"
+
+[site]
+bucket = "./dist"
+
+[env.production]
+name = "procv-community-builder-prod"
+
+[env.preview]
+name = "procv-community-builder-preview"

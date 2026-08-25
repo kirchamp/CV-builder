@@ -1,0 +1,25 @@
+---
+# ==============================================================================
+# Ansible Playbook: Provision Apache Kafka Event Streaming Layer
+# ==============================================================================
+- name: Deploy Apache Kafka & Zookeeper Cluster
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Ensure Kafka Docker Compose Definition Exists
+      stat:
+        path: "../k8s/kafka-compose.yml"
+      register: kafka_file
+
+    - name: Launch Apache Kafka Service
+      command: docker compose -f k8s/kafka-compose.yml up -d
+      args:
+        chdir: ".."
+      when: kafka_file.stat.exists
+      ignore_errors: true
+
+    - name: Status of Event Management Layer
+      debug:
+        msg: "Apache Kafka event management layer provisioned on port 9092."

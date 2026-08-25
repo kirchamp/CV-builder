@@ -1,0 +1,23 @@
+rules:
+  - id: detect-prompt-injection-concatenation
+    patterns:
+      - pattern-either:
+          - pattern: f"... {user_input} ..."
+          - pattern: "$PROMPT + $USER_INPUT"
+    message: "Direct string concatenation into LLM prompts can lead to prompt injection. Use parameterized templates with Guardrails."
+    languages: [python]
+    severity: WARNING
+
+  - id: detect-hardcoded-secrets
+    patterns:
+      - pattern-regex: "(?i)(api_key|secret_key|auth_token)\\s*=\\s*['\"][A-Za-z0-9_\\-]{16,}['\"]"
+    message: "Hardcoded secret detected. Use environment variables or Kubernetes Secrets."
+    languages: [python, javascript, typescript]
+    severity: ERROR
+
+  - id: insecure-html-injection
+    patterns:
+      - pattern: "dangerouslySetInnerHTML={{ __html: $X }}"
+    message: "Potential XSS via dangerouslySetInnerHTML. Ensure sanitization."
+    languages: [typescript, javascript]
+    severity: ERROR

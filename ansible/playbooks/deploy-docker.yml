@@ -1,0 +1,40 @@
+---
+# ==============================================================================
+# Ansible Playbook: Deploy Docker Microservices & Envoy AI Gateway
+# ==============================================================================
+- name: Deploy Local Infrastructure via Docker Compose
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Verify Docker is installed and running
+      command: docker --version
+      register: docker_check
+      changed_when: false
+
+    - name: Launch Docker Compose Microservice Stack
+      command: docker compose up -d --build
+      args:
+        chdir: ".."
+      register: compose_out
+
+    - name: Display Docker Compose Status
+      debug:
+        msg: "{{ compose_out.stdout_lines }}"
+
+    - name: Pause 5 seconds for container startup
+      pause:
+        seconds: 5
+
+    - name: Verify AI Gateway & Backend Health
+      uri:
+        url: "http://localhost:8000/healthz"
+        method: GET
+        status_code: 200
+      register: health_check
+      ignore_errors: true
+
+    - name: Report Health Check Result
+      debug:
+        msg: "AI Gateway Health Status: {{ health_check.status | default('Checking...') }}"

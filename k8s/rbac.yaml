@@ -1,0 +1,57 @@
+# ==============================================================================
+# ProCV Kubernetes Role-Based Access Control (RBAC) Policies
+# ==============================================================================
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: procv-ai-runner-sa
+  namespace: procv-community
+  labels:
+    app.kubernetes.io/name: procv-ai
+    app.kubernetes.io/part-of: procv-community-platform
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: procv-ai-workload-role
+  namespace: procv-community
+rules:
+  # Allow reading configmaps and secrets for model configurations
+  - apiGroups: [""]
+    resources: ["configmaps", "secrets"]
+    verbs: ["get", "list", "watch"]
+  # Allow reporting custom metrics to telemetry
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+  # Allow viewing endpoint slices for service discovery
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["get", "list", "watch"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: procv-ai-workload-binding
+  namespace: procv-community
+subjects:
+  - kind: ServiceAccount
+    name: procv-ai-runner-sa
+    namespace: procv-community
+roleRef:
+  kind: Role
+  name: procv-ai-workload-role
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# Read-Only Auditor Role for Community Platform Monitoring
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: procv-community-auditor
+rules:
+  - apiGroups: ["", "apps", "networking.k8s.io"]
+    resources: ["pods", "services", "deployments", "ingresses"]
+    verbs: ["get", "list", "watch"]

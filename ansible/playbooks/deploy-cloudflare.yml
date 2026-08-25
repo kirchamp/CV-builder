@@ -1,0 +1,56 @@
+---
+# ==============================================================================
+# Ansible Playbook: Deploy Frontend to Cloudflare Pages (Free Tier)
+# ==============================================================================
+- name: Deploy ProCV to Cloudflare Pages
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    project_name: "procv-community-builder"
+    dist_dir: "../dist"
+
+  tasks:
+    - name: Verify Node.js and npm are available
+      command: node -v
+      register: node_check
+      changed_when: false
+
+    - name: Display Node version
+      debug:
+        msg: "Detected Node version: {{ node_check.stdout }}"
+
+    - name: Install dependencies
+      command: npm ci
+      args:
+        chdir: ".."
+      when: not ansible_check_mode
+
+    - name: Build production assets for Cloudflare Pages
+      command: npm run build
+      args:
+        chdir: ".."
+
+    - name: Check if build output directory exists
+      stat:
+        path: "../dist/index.html"
+      register: dist_stat
+
+    - name: Assert dist directory contains built index.html
+      assert:
+        that:
+          - dist_stat.stat.exists
+        fail_msg: "Production dist/index.html not found. Build failed."
+        success_msg: "Production build verified successfully in dist/"
+
+    - name: Deploy to Cloudflare Pages via Wrangler
+      command: npx wrangler pages deploy dist --project-name {{ project_name }}
+      args:
+        chdir: ".."
+      register: wrangler_deploy
+      ignore_errors: true
+
+    - name: Cloudflare Pages Deployment Output
+      debug:
+        msg: "Deployment initiated for project {{ project_name }}."

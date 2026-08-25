@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  # 1. Open-Source Envoy Reverse Proxy & AI Gateway (Apigee-like)
+  ai-gateway:
+    image: envoyproxy/envoy:v1.30.0
+    container_name: procv-ai-gateway
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./k8s/envoy-standalone.yaml:/etc/envoy/envoy.yaml
+    command: /usr/local/bin/envoy -c /etc/envoy/envoy.yaml
+    depends_on:
+      - ai-backend
+      - frontend
+    restart: unless-stopped
+
+  # 2. Python AI Engine (FastAPI + LangGraph + Hybrid Vector Search)
+  ai-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: procv-ai-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - VLLM_API_BASE=http://localhost:8000/v1
+      - TINY_SLM_MODEL=Qwen/Qwen2.5-0.5B-Instruct
+      - LANGCHAIN_TRACING_V2=false
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  # 3. Redis Open-Source Session Memory & Rate Limiter
+  redis:
+    image: redis:7-alpine
+    container_name: procv-redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+  # 4. React Frontend (Cloudflare edge simulated / Static Web Server)
+  frontend:
+    image: nginx:alpine
+    container_name: procv-frontend
+    ports:
+      - "3000:80"
+    volumes:
+      - ./dist:/usr/share/nginx/html
+    restart: unless-stopped

@@ -1,0 +1,15 @@
+---
+# ==============================================================================
+# Master Orchestration Playbook: ProCV Platform Deployment
+# ==============================================================================
+- name: 1. Deploy Frontend to Cloudflare Pages (Free Tier)
+  import_playbook: deploy-cloudflare.yml
+
+- name: 2. Deploy Containerized Infrastructure (Docker / Envoy / Redis / FastAPI)
+  import_playbook: deploy-docker.yml
+
+- name: 3. Provision Apache Kafka Event Streaming Layer
+  import_playbook: deploy-kafka.yml
+
+- name: 4. Bootstrap Kubernetes K3s Cluster & Istio Service Mesh
+  import_playbook: deploy-k8s.yml

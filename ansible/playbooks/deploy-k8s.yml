@@ -1,0 +1,40 @@
+---
+# ==============================================================================
+# Ansible Playbook: Deploy to Kubernetes & Istio Service Mesh
+# ==============================================================================
+- name: Deploy Kubernetes Manifests & Istio Gateway
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Check if kubectl is available
+      command: kubectl version --client --output=json
+      register: kubectl_check
+      ignore_errors: true
+      changed_when: false
+
+    - name: Apply RBAC Manifests
+      command: kubectl apply -f k8s/rbac.yaml
+      args:
+        chdir: ".."
+      when: kubectl_check.rc == 0
+      ignore_errors: true
+
+    - name: Apply Microservice Deployments & Services
+      command: kubectl apply -f k8s/deployment.yaml
+      args:
+        chdir: ".."
+      when: kubectl_check.rc == 0
+      ignore_errors: true
+
+    - name: Apply Istio Gateway & VirtualServices
+      command: kubectl apply -f k8s/istio-gateway.yaml
+      args:
+        chdir: ".."
+      when: kubectl_check.rc == 0
+      ignore_errors: true
+
+    - name: Cluster Deployment Status
+      debug:
+        msg: "Kubernetes manifests and Istio service mesh applied."

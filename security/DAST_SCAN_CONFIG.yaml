@@ -1,0 +1,36 @@
+# ==============================================================================
+# Dynamic Application Security Testing (DAST) Configuration (OWASP ZAP / Nuclei)
+# ==============================================================================
+version: 1.0
+
+target:
+  url: "https://procv-community-builder.pages.dev"
+  api_base: "https://api.procv-community-builder.pages.dev/api/v1"
+
+scanners:
+  - name: "owasp-zap-baseline"
+    rules:
+      - id: 10020  # X-Frame-Options Header Scanner
+        threshold: HIGH
+      - id: 10021  # X-Content-Type-Options Header Scanner
+        threshold: HIGH
+      - id: 10038  # Content Security Policy (CSP) Header Not Set
+        threshold: HIGH
+      - id: 40018  # SQL Injection Scanner
+        threshold: MEDIUM
+      - id: 40012  # Cross Site Scripting (DOM Based)
+        threshold: HIGH
+
+  - name: "nuclei-ai-security"
+    templates:
+      - "cves/"
+      - "vulnerabilities/generic/cors-misconfiguration.yaml"
+      - "vulnerabilities/generic/open-redirect.yaml"
+      - "http/misconfiguration/rate-limit-bypass.yaml"
+
+auth:
+  type: none # Public community tier testing
+
+rate_limit:
+  requests_per_second: 10
+  concurrency: 2

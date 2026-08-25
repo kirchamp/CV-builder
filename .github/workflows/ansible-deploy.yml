@@ -1,0 +1,39 @@
+name: CD - Ansible Infrastructure Orchestration
+
+on:
+  workflow_dispatch:
+    inputs:
+      playbook:
+        description: "Select playbook to execute"
+        required: true
+        default: "site.yml"
+        type: choice
+        options:
+          - "site.yml"
+          - "deploy-cloudflare.yml"
+          - "deploy-docker.yml"
+          - "deploy-k8s.yml"
+          - "deploy-kafka.yml"
+
+jobs:
+  ansible-run:
+    name: Run Ansible Playbook (${{ github.event.inputs.playbook }})
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Ansible
+        run: |
+          python -m pip install --upgrade pip
+          pip install ansible
+
+      - name: Execute Playbook
+        run: |
+          cd ansible
+          ansible-playbook playbooks/${{ github.event.inputs.playbook }}
